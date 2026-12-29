@@ -246,10 +246,15 @@ class KeyboardNavigation {
         }
 
         // No module
-        if (direction > 0) {
+        const moduleCount = this.modules && this.modules.length || 0;
+        if (this.currentModuleIx >= moduleCount) {
             const subtitleLinks = this.getSubtitleLinks();
             if (subtitleLinks.length) {
-                subtitleLinks[0].focus();
+                this.currentModuleIx = moduleCount;
+                const subtitleLink = direction > 0 ?
+                    subtitleLinks[0] :
+                    subtitleLinks[subtitleLinks.length - 1];
+                subtitleLink.focus();
                 return true;
             }
         }
@@ -514,12 +519,13 @@ class KeyboardNavigation {
         // Remove event from element and from eventRemovers array to prevent
         // memory leak (#20329).
         if (this.exitAnchor) {
-            const el = this.eventProvider.eventRemovers.find((el): boolean =>
-                el.element === this.exitAnchor
-            );
-            if (el && defined(el.remover)) {
-                this.eventProvider.removeEvent(el.remover);
-            }
+            this.eventProvider.eventRemovers
+                .filter((el): boolean => el.element === this.exitAnchor)
+                .forEach((el): void => {
+                    if (el && defined(el.remover)) {
+                        this.eventProvider.removeEvent(el.remover);
+                    }
+                });
 
             if (this.exitAnchor.parentNode) {
                 this.exitAnchor.parentNode.removeChild(this.exitAnchor);
@@ -540,6 +546,25 @@ class KeyboardNavigation {
     ): void {
         const chart = this.chart,
             keyboardNavigation = this;
+
+        this.eventProvider.addEvent(
+            element,
+            'keydown',
+            function (e: KeyboardEvent): void {
+                if (
+                    (e.which || e.keyCode) === 9 &&
+                    e.shiftKey &&
+                    keyboardNavigation.getSubtitleLinks().length
+                ) {
+                    keyboardNavigation.currentModuleIx =
+                        keyboardNavigation.modules.length + 1;
+                    if (keyboardNavigation.move(-1)) {
+                        e.preventDefault();
+                        e.stopPropagation();
+                    }
+                }
+            }
+        );
 
         this.eventProvider.addEvent(
             element,
@@ -565,9 +590,14 @@ class KeyboardNavigation {
                     delete keyboardNavigation.tabbingInBackwards;
                     e.preventDefault();
 
-                    // Move to last valid keyboard nav module
-                    // Note the we don't run it, just set the index
-                    if (
+                    // Move to last valid keyboard nav module, or to the
+                    // last subtitle link when there is one.
+                    // Note that we don't run the module, just set the index.
+                    if (keyboardNavigation.getSubtitleLinks().length) {
+                        keyboardNavigation.currentModuleIx =
+                            keyboardNavigation.modules.length + 1;
+                        keyboardNavigation.move(-1);
+                    } else if (
                         keyboardNavigation.modules &&
                         keyboardNavigation.modules.length
                     ) {
@@ -591,6 +621,10 @@ class KeyboardNavigation {
                         }
                     }
                 } else {
+                    if (keyboardNavigation.getSubtitleLinks().length) {
+                        keyboardNavigation.currentModuleIx =
+                            keyboardNavigation.modules.length + 1;
+                    }
                     // Don't skip the next focus, we only skip once.
                     keyboardNavigation.exiting = false;
                 }

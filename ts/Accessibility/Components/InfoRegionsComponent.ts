@@ -709,7 +709,9 @@ class InfoRegionsComponent extends AccessibilityComponent {
             this.chart.options.subtitle
         );
         const subtitleText = subtitle && subtitle.text || '';
-        return serializeSubtitleNodes(new AST(subtitleText).nodes);
+        return serializeSubtitleNodes(
+            new AST(String(subtitleText)).nodes
+        );
     }
 
 

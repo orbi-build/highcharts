@@ -39,6 +39,23 @@ function tabBackwardFrom(target) {
 }
 
 QUnit.module('Subtitle links rework', function () {
+    QUnit.test('Non-string subtitle text is coerced to a string', function (
+        assert
+    ) {
+        const chart = createReworkSubtitleChart(456);
+
+        assert.strictEqual(
+            chart.subtitle.element.textContent,
+            '456',
+            'Subtitle should still render'
+        );
+        assert.strictEqual(
+            getReworkInfoRegions(chart).getSubtitleText(),
+            '456',
+            'Subtitle text should be coerced to a string'
+        );
+    });
+
     QUnit.test('Subtitle text strips unsafe HTML and closes open links', function (
         assert
     ) {

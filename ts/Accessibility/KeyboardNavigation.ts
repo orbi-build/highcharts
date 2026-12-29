@@ -391,11 +391,17 @@ class KeyboardNavigation {
         );
         if (
             target &&
-            target.nodeName === 'A' &&
             subtitleEl &&
-            subtitleEl.contains(target)
+            subtitleEl.contains(target) &&
+            target.nodeName.toLowerCase() === 'a'
         ) {
-            if ((e.which || e.keyCode) === 9 && e.shiftKey) {
+            if (
+                (e.which || e.keyCode) === 9 &&
+                e.shiftKey &&
+                this.modules &&
+                this.modules.length &&
+                this.getSubtitleLinks()[0] === target
+            ) {
                 this.currentModuleIx = this.modules.length;
                 preventDefault = this.move(-1);
                 if (preventDefault) {

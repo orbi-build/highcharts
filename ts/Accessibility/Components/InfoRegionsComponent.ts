@@ -499,10 +499,6 @@ class InfoRegionsComponent extends AccessibilityComponent {
         if (content) {
             this.setScreenReaderSectionAttribs(sectionDiv, regionKey);
             AST.setElementHTML(hiddenDiv, content);
-            const links = hiddenDiv.querySelectorAll('a');
-            for (let i = 0; i < links.length; ++i) {
-                links[i].setAttribute('tabindex', '-1');
-            }
             sectionDiv.appendChild(hiddenDiv);
             region.insertIntoDOM(sectionDiv, chart);
 

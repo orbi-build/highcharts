@@ -246,6 +246,14 @@ class KeyboardNavigation {
         }
 
         // No module
+        if (direction > 0) {
+            const subtitleLinks = this.getSubtitleLinks();
+            if (subtitleLinks.length) {
+                subtitleLinks[0].focus();
+                return true;
+            }
+        }
+
         this.currentModuleIx = 0; // Reset counter
 
         // Set focus to chart or exit anchor depending on direction
@@ -257,6 +265,24 @@ class KeyboardNavigation {
         }
 
         return false;
+    }
+
+
+    /**
+     * Get links in the chart subtitle that can take keyboard focus.
+     *
+     * @internal
+     */
+    private getSubtitleLinks(): Array<DOMElementType> {
+        const subtitleEl = (
+            this.chart.subtitle && this.chart.subtitle.element
+        );
+        if (!subtitleEl) {
+            return [];
+        }
+        return Array.prototype.slice.call(
+            subtitleEl.querySelectorAll('a[href]')
+        );
     }
 
 
@@ -357,6 +383,32 @@ class KeyboardNavigation {
             target.nodeName === 'INPUT' &&
             !target.classList.contains('highcharts-a11y-proxy-element')
         ) {
+            return;
+        }
+
+        const subtitleEl = (
+            this.chart.subtitle && this.chart.subtitle.element
+        );
+        if (
+            target &&
+            subtitleEl &&
+            subtitleEl.contains(target) &&
+            target.nodeName.toLowerCase() === 'a'
+        ) {
+            if (
+                (e.which || e.keyCode) === 9 &&
+                e.shiftKey &&
+                this.modules &&
+                this.modules.length &&
+                this.getSubtitleLinks()[0] === target
+            ) {
+                this.currentModuleIx = this.modules.length;
+                preventDefault = this.move(-1);
+                if (preventDefault) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                }
+            }
             return;
         }
 

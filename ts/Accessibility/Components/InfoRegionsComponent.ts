@@ -364,7 +364,23 @@ class InfoRegionsComponent extends AccessibilityComponent {
     public onChartRender(): void {
         this.linkedDescriptionElement = this.getLinkedDescriptionElement();
         this.setLinkedDescriptionAttrs();
+        this.unhideSubtitleLinks();
         this.updateAllScreenReaderSections();
+    }
+
+    /**
+     * Unhide the subtitle from AT when it contains links, so that the links
+     * are exposed to assistive technology and keyboard navigation.
+     *
+     * @internal
+     */
+    public unhideSubtitleLinks(): void {
+        const chart = this.chart,
+            subtitleEl = chart.subtitle && chart.subtitle.element;
+
+        if (subtitleEl && subtitleEl.querySelector('a[href]')) {
+            unhideChartElementFromAT(chart, subtitleEl);
+        }
     }
 
     public updateAllScreenReaderSections(): void {
@@ -437,6 +453,10 @@ class InfoRegionsComponent extends AccessibilityComponent {
         if (content) {
             this.setScreenReaderSectionAttribs(sectionDiv, regionKey);
             AST.setElementHTML(hiddenDiv, content);
+            const links = hiddenDiv.querySelectorAll('a');
+            for (let i = 0; i < links.length; ++i) {
+                links[i].setAttribute('tabindex', '-1');
+            }
             sectionDiv.appendChild(hiddenDiv);
             region.insertIntoDOM(sectionDiv, chart);
 
@@ -640,10 +660,13 @@ class InfoRegionsComponent extends AccessibilityComponent {
         const subtitle = (
             this.chart.options.subtitle
         );
-        return stripHTMLTagsFromString(
-            subtitle && subtitle.text || '',
-            this.chart.renderer.forExport
-        );
+        const subtitleText = subtitle && subtitle.text || '';
+        return /<a[\s>]/i.test(subtitleText) ?
+            subtitleText :
+            stripHTMLTagsFromString(
+                subtitleText,
+                this.chart.renderer.forExport
+            );
     }
 
 

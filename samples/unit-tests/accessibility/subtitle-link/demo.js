@@ -94,30 +94,20 @@ QUnit.module('Subtitle links', function () {
         );
     });
 
-    QUnit.test('Screen reader region includes the subtitle link', function (
+    QUnit.test('Screen reader region does not duplicate subtitle link', function (
         assert
     ) {
         const chart = createSubtitleChart(
                 'Source: <a href="https://example.com">Example</a>'
             ),
             region = getScreenReaderSection(chart),
-            regionLink = region.querySelector(
-                'a[href="https://example.com"]'
-            );
+            link = getSubtitleLink(chart);
 
-        assert.ok(regionLink, 'Screen reader region should include the link');
-        if (!regionLink) {
-            return;
-        }
+        assert.ok(link, 'Subtitle should render the link element');
         assert.strictEqual(
-            regionLink.textContent,
-            'Example',
-            'Screen reader link should contain the subtitle link text'
-        );
-        assert.strictEqual(
-            regionLink.getAttribute('tabindex'),
-            '-1',
-            'Hidden screen reader link should not be a tab stop'
+            region.querySelectorAll('a[href]').length,
+            0,
+            'Screen reader region should not duplicate the subtitle link'
         );
     });
 

@@ -193,6 +193,52 @@ function stripEmptyHTMLTags(str: string): string {
     return replaceNested(str, [/<([\w\-.:!]+)\b[^<>]*>\s*<\/\1>/g, '']);
 }
 
+/** @internal */
+function escapeSubtitleHTML(str: string): string {
+    return str
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+/** @internal */
+function serializeSubtitleNodes(nodes: Array<AST.Node>): string {
+    return nodes.reduce((markup, node): string => {
+        const tagName = (node.tagName || '').toLowerCase(),
+            childrenMarkup = node.children ?
+                serializeSubtitleNodes(node.children) : '';
+
+        if (tagName === '#text') {
+            return markup + escapeSubtitleHTML(node.textContent || '');
+        }
+        if (tagName === 'a') {
+            const href = node.attributes && node.attributes.href;
+            if (
+                typeof href === 'string' &&
+                AST.allowedReferences.some((ref): boolean =>
+                    href.indexOf(ref) === 0
+                )
+            ) {
+                return markup + '<a href="' + escapeSubtitleHTML(href) +
+                    '">' + childrenMarkup + '</a>';
+            }
+            return markup + childrenMarkup;
+        }
+        if (node.children) {
+            return markup + childrenMarkup;
+        }
+        return markup + escapeSubtitleHTML(node.textContent || '');
+    }, '');
+}
+
+/** @internal */
+function hasSubtitleLinks(chart: Chart): boolean {
+    const subtitleEl = chart.subtitle && chart.subtitle.element;
+    return Boolean(subtitleEl && subtitleEl.querySelector('a[href]'));
+}
+
 
 /* *
  *
@@ -364,7 +410,23 @@ class InfoRegionsComponent extends AccessibilityComponent {
     public onChartRender(): void {
         this.linkedDescriptionElement = this.getLinkedDescriptionElement();
         this.setLinkedDescriptionAttrs();
+        this.unhideSubtitleLinks();
         this.updateAllScreenReaderSections();
+    }
+
+    /**
+     * Unhide the subtitle from AT when it contains links, so that the links
+     * are exposed to assistive technology and keyboard navigation.
+     *
+     * @internal
+     */
+    public unhideSubtitleLinks(): void {
+        const chart = this.chart,
+            subtitleEl = chart.subtitle && chart.subtitle.element;
+
+        if (subtitleEl && hasSubtitleLinks(chart)) {
+            unhideChartElementFromAT(chart, subtitleEl);
+        }
     }
 
     public updateAllScreenReaderSections(): void {
@@ -528,7 +590,9 @@ class InfoRegionsComponent extends AccessibilityComponent {
                 headingTagName: getHeadingTagNameForElement(chart.renderTo),
                 chartTitle: getChartTitle(chart),
                 typeDescription: this.getTypeDescriptionText(),
-                chartSubtitle: this.getSubtitleText(),
+                chartSubtitle: hasSubtitleLinks(chart) ?
+                    '' :
+                    this.getSubtitleText(),
                 chartLongdesc: this.getLongdescText(),
                 xAxisDescription: axesDesc.xAxis,
                 yAxisDescription: axesDesc.yAxis,
@@ -640,9 +704,9 @@ class InfoRegionsComponent extends AccessibilityComponent {
         const subtitle = (
             this.chart.options.subtitle
         );
-        return stripHTMLTagsFromString(
-            subtitle && subtitle.text || '',
-            this.chart.renderer.forExport
+        const subtitleText = subtitle && subtitle.text || '';
+        return serializeSubtitleNodes(
+            new AST(String(subtitleText)).nodes
         );
     }
 
